@@ -40,7 +40,7 @@ a{color:inherit;text-decoration:none}
   padding:calc(12px + env(safe-area-inset-top,0px)) 0 12px;
   background:var(--midnight);
   /* solid, full-bleed bar so scrolled cards never show through or poke out the sides */
-  box-shadow:0 0 0 100vmax var(--midnight);clip-path:inset(0 -100vmax -20px -100vmax)}
+  box-shadow:-100vmax 0 0 0 var(--midnight),100vmax 0 0 0 var(--midnight);clip-path:inset(0 -100vmax -20px -100vmax)}
 .top::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;
   background:linear-gradient(var(--midnight),transparent)}
 .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-stretch:80%;font-size:30px;letter-spacing:-.03em;line-height:1}
@@ -53,6 +53,9 @@ a{color:inherit;text-decoration:none}
 .chip.room svg{flex:none;width:14px;height:14px}
 .avatar{width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);
   display:grid;place-items:center;font-size:22px;cursor:pointer;flex:none}
+
+/* keep the first line of content clear of the top-bar fade */
+#view{padding-top:14px}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
