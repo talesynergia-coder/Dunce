@@ -234,6 +234,12 @@ textarea::placeholder,input::placeholder{color:#7f87cf}
 
 <script src="vendor/supabase.js"></script>
 <script>
+/* if vendor/supabase.js is not on the site, load the same library from a public CDN */
+if(typeof supabase==='undefined'){
+  document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');
+}
+</script>
+<script>
 (function(){
 'use strict';
 
@@ -317,9 +323,13 @@ function friendlyError(err){
   if(/closed/i.test(m)) return 'That battle just closed.';
   if(/own explanation/i.test(m)) return 'You can\'t react to your own entry.';
   if(/join the room first/i.test(m)) return 'Join the room first.';
+  if(/not signed in/i.test(m)) return 'Could not identify this device. Reload the page and try again.';
+  if(/permission denied|not allowed|function .* does not exist|schema cache/i.test(m)) return 'The server is not set up for this action yet.';
   if(/duplicate key|unique/i.test(m)) return 'You already posted an entry for this battle.';
   if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Can\'t reach the server. Check your connection and try again.';
-  return 'Something went wrong. Try again.';
+  const detail=[err&&err.code,(m||String(err||'')).slice(0,140)].filter(Boolean).join(' ');
+  console.error('Dunce error:',err);
+  return 'Something went wrong. Try again.'+(detail?' ['+detail+']':'');
 }
 
 /* ---------- icons ---------- */
@@ -961,6 +971,17 @@ function renderWelcome(){
   $('#wForm').addEventListener('submit',ev=>{ ev.preventDefault(); submitWelcome(); });
 }
 async function submitWelcome(){
+  const go=$('#wGo');
+  try{ await submitWelcomeInner(); }
+  catch(e){                       // never leave the button dead: say what went wrong
+    console.error(e);
+    const m=(typeof supabase==='undefined')
+      ? 'The app could not load vendor/supabase.js. Make sure that file is uploaded next to index.html, then reload.'
+      : friendlyError(e);
+    W.err=m; const er=$('#wErr'); if(er) er.textContent=m; if(go) go.disabled=false;
+  }
+}
+async function submitWelcomeInner(){
   const err=$('#wErr'), go=$('#wGo');
   const fail=m=>{ W.err=m; err.textContent=m; go.disabled=false; };
   const name=W.name.trim();
