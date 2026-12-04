@@ -33,7 +33,9 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 button,input,textarea{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:3px solid var(--mint);outline-offset:2px;border-radius:8px}
-#app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 16px calc(132px + env(safe-area-inset-bottom,0px))}
+/* gutters respect the notch in landscape; --maxw grows with the screen (see the layout section at the end) */
+:root{--pad-l:max(16px,env(safe-area-inset-left,0px));--pad-r:max(16px,env(safe-area-inset-right,0px));--maxw:760px}
+#app{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:0 var(--pad-r) calc(132px + env(safe-area-inset-bottom,0px)) var(--pad-l)}
 
 /* top bar */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
@@ -72,7 +74,7 @@ h1.page{font-size:clamp(28px,7vw,40px);font-weight:800;font-stretch:82%;letter-s
 h3.sect{font-size:20px;font-weight:700;margin:26px 0 12px;letter-spacing:-.01em}
 
 /* filter chips */
-.filters{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:4px 0 6px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.filters{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:4px 0 6px;margin:0 calc(-1*var(--pad-r)) 0 calc(-1*var(--pad-l));padding-left:var(--pad-l);padding-right:var(--pad-r);scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
 .filters button{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;color:var(--chalk);min-height:38px}
 .filters button[aria-pressed=true]{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}
@@ -129,7 +131,7 @@ a.card:active .poster{transform:scale(.995)}
 /* composer */
 .composer{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;margin:18px 0 8px}
 .composer label{display:block;font-weight:700;margin-bottom:8px}
-textarea,input[type=text]{width:100%;background:rgba(5,6,63,.6);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--chalk);font-size:16px}
+textarea,input[type=text],input[type=password]{width:100%;background:rgba(5,6,63,.6);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--chalk);font-size:16px}
 textarea{min-height:120px;resize:vertical;line-height:1.45}
 textarea::placeholder,input::placeholder{color:#7f87cf}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
@@ -165,9 +167,9 @@ textarea::placeholder,input::placeholder{color:#7f87cf}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* bottom nav */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px var(--pad-r) calc(10px + env(safe-area-inset-bottom,0px)) var(--pad-l);
   background:var(--midnight);border-top:1px solid var(--line)}
-.nav .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 78px 1fr;align-items:center}
+.nav .in{max-width:var(--maxw);margin:0 auto;display:grid;grid-template-columns:1fr 78px 1fr;align-items:center}
 .nav a.item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:700;color:var(--muted);padding:4px;min-height:48px;justify-content:center}
 .nav a.item svg{width:26px;height:26px}
 .nav a.item[aria-current=page]{color:var(--mint)}
@@ -225,9 +227,92 @@ textarea::placeholder,input::placeholder{color:#7f87cf}
 .seg button[aria-pressed=true]{background:var(--chalk);color:var(--ink)}
 .join .go{width:100%;margin-top:16px}
 
+/* ================= layout that adapts to the device =================
+   phone   under 700px   one column, bottom navigation (the original layout)
+   tablet  700px and up  wider page, card grid, dialogs float in the middle
+   wide    860px and up  battle page splits: the concept on the left, entries on the right
+   desktop 1000px and up side navigation, multi-column feed, split welcome screen */
+
+/* base (phone) rules for the wrappers added around the content */
+.side{display:contents}
+.tools{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar .em{line-height:1}
+.avatar .nm,.fab .lbl{display:none}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.grid a.card{display:flex;margin:0}
+.grid a.card .poster{flex:1;min-width:0}
+.bgrid{display:flex;flex-direction:column}
+.bleft,.bright{display:contents}
+#bHead{order:1}#bComposer{order:2}#bList{order:3}#bAdmin{order:4}
+
 @media (min-width:700px){
+  :root{--maxw:920px}
   .poster{padding:24px}
   .slip .body{font-size:18px}
+  .grid .poster h2{font-size:30px}
+  .filters{flex-wrap:wrap;overflow:visible;margin:0;padding-left:0;padding-right:0}
+  .notice{max-width:720px}
+  .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+  .bgrid{max-width:760px;margin:0 auto}          /* one column: keep lines a readable length */
+  .toast{max-width:min(92vw,520px)}
+  /* dialogs float in the middle instead of sliding up from the bottom */
+  .scrim{align-items:center;padding:24px}
+  .sheet{max-width:560px;max-height:88dvh;border-radius:28px;border-bottom:1px solid var(--line);animation:pop .22s ease-out}
+  @keyframes pop{from{transform:translateY(12px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+}
+
+@media (min-width:860px){
+  .bgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;max-width:none;margin:0;align-items:start}
+  .bleft,.bright{display:block;min-width:0}
+  #bHead,#bComposer,#bList,#bAdmin{order:0}
+  .bleft .poster.big h2{font-size:clamp(28px,3.2vw,40px)}
+  #bList h3.sect:first-child{margin-top:0}
+}
+@media (min-width:860px) and (min-height:820px){
+  .bleft{position:sticky;top:96px}               /* stays in view while you scroll the entries */
+}
+
+@media (min-width:1000px){
+  :root{--maxw:1480px}
+  #app{padding-bottom:56px}
+  /* the top bar and bottom bar become one side navigation */
+  .side{display:flex;flex-direction:column;gap:6px;position:fixed;top:0;bottom:0;width:248px;overflow-y:auto;padding:28px 0 24px;
+    left:calc(50% - min(50%,var(--maxw)/2) + var(--pad-l));z-index:25}
+  #banner,#view{margin-left:296px}
+  .top{display:contents}
+  .top::after,.top .grow{display:none}
+  .logo{font-size:34px;margin-bottom:22px}
+  .nav{position:static;padding:0;background:none;border:0}
+  .nav .in{display:flex;flex-direction:column;align-items:stretch;gap:6px;max-width:none;margin:0}
+  .nav a.item{flex-direction:row;justify-content:flex-start;gap:12px;font-size:17px;padding:10px 14px;border-radius:14px}
+  .nav a.item svg{width:24px;height:24px}
+  .nav a.item[aria-current=page]{background:var(--panel)}
+  .fab{order:-1;width:100%;height:auto;min-height:52px;margin:0 0 14px;padding:12px 16px;border-radius:16px;gap:10px;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:none}
+  .fab svg{width:22px;height:22px}
+  .fab .lbl{display:inline}
+  .tools{order:2;margin-top:auto;flex-direction:column;align-items:stretch}
+  .chip.room{max-width:none;width:100%;justify-content:space-between;padding:10px 14px}
+  .avatar{width:100%;height:auto;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 12px;border-radius:16px;font-size:24px}
+  .avatar .nm{display:inline;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view{padding-top:32px}
+  .toast{bottom:32px}
+  .bleft{top:32px}
+  /* welcome and sign-in: brand on the left, form on the right */
+  .join{max-width:1040px;min-height:100vh;min-height:100dvh;padding-top:0;display:grid;grid-template-columns:minmax(0,1fr) 460px;column-gap:72px;align-content:center}
+  .join .back{grid-column:1 / -1;grid-row:1}
+  .join .big{grid-column:1;grid-row:2;align-self:end;font-size:clamp(96px,11vw,150px)}
+  .join p.lead{grid-column:1;grid-row:3;align-self:start;font-size:24px;max-width:22ch}
+  .join .card2{grid-column:2;grid-row:2 / span 2;align-self:center;margin-top:0;padding:24px}
+}
+
+/* mouse and trackpad only: touch screens have no hover */
+@media (hover:hover){
+  a.card .poster{transition:transform .18s ease}
+  a.card:hover .poster{transform:translateY(-3px)}
+  .btn:not([disabled]):hover,.fab:hover{filter:brightness(1.07)}
+  .nav a.item:hover,.chip:hover,.avatar:hover,.roomrow:hover{background:rgba(243,245,255,.12)}
+  .vote:hover{background:rgba(255,92,168,.18)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -645,18 +730,20 @@ function refreshPushUi(){
 /* ---------- shell ---------- */
 function shell(){
   $('#app').innerHTML=
-   '<header class="top">'
+   '<div class="side">'
+   +'<header class="top">'
    +'<a class="logo" href="#/" aria-label="Dunce home">'+capSvg()+'<span>dunce</span></a>'
    +'<span class="grow"></span>'
+   +'<div class="tools">'
    +'<button class="chip room" data-act="room" aria-label="Room: '+esc(roomName(P.active))+'. Open room details"><span>'+esc(roomName(P.active))+'</span>'+ICON_CHEV+'</button>'
-   +'<button class="avatar" data-act="profile" aria-label="Your profile">'+esc(P.emoji)+'</button>'
-   +'</header>'
-   +'<div id="banner"></div><main id="view"></main>'
+   +'<button class="avatar" data-act="profile" aria-label="Your profile: '+esc(P.name)+'"><span class="em">'+esc(P.emoji)+'</span><span class="nm">'+esc(P.name)+'</span></button>'
+   +'</div></header>'
    +'<nav class="nav" aria-label="Main"><div class="in">'
-   +'<a class="item" id="nav-feed" href="#/">'+ICON_BATTLES+'Battles</a>'
-   +'<button class="fab" data-act="new" aria-label="Start a new battle">'+ICON_PLUS+'</button>'
-   +'<a class="item" id="nav-wall" href="#/wall">'+ICON_WALL+'Wall</a>'
-   +'</div></nav>';
+   +'<a class="item" id="nav-feed" href="#/">'+ICON_BATTLES+'<span>Battles</span></a>'
+   +'<button class="fab" data-act="new" aria-label="Start a new battle">'+ICON_PLUS+'<span class="lbl">Start a battle</span></button>'
+   +'<a class="item" id="nav-wall" href="#/wall">'+ICON_WALL+'<span>Wall</span></a>'
+   +'</div></nav></div>'
+   +'<div id="banner"></div><main id="view"></main>';
 }
 function setNav(){
   const f=$('#nav-feed'), w=$('#nav-wall'); if(!f) return;
@@ -717,9 +804,9 @@ function renderFeed(){
   if(!D.concepts.length){
     html+='<div class="empty">'+capSvg()+'<h3>No battles yet</h3><p>Start the first one with a concept you keep forgetting.</p><button class="btn" data-act="new">Start a battle</button></div>';
   } else {
-    if(open.length){ html+='<h3 class="sect">Open now</h3>'+open.map(c=>'<a class="card" href="#/b/'+c.id+'">'+posterHtml(c)+'</a>').join(''); }
+    if(open.length){ html+='<h3 class="sect">Open now</h3><div class="grid">'+open.map(c=>'<a class="card" href="#/b/'+c.id+'">'+posterHtml(c)+'</a>').join('')+'</div>'; }
     else html+='<div class="note"><b>Nothing open.</b> Start a new battle with the + button.</div>';
-    if(done.length){ html+='<h3 class="sect">Finished</h3>'+done.map(c=>'<a class="card" href="#/b/'+c.id+'">'+posterHtml(c)+'</a>').join(''); }
+    if(done.length){ html+='<h3 class="sect">Finished</h3><div class="grid">'+done.map(c=>'<a class="card" href="#/b/'+c.id+'">'+posterHtml(c)+'</a>').join('')+'</div>'; }
   }
   v.innerHTML=html;
 }
@@ -770,7 +857,7 @@ function renderBattle(){
     return;
   }
   if(battleShell.id!==c.id){
-    v.innerHTML='<a class="back" href="#/">‹ Battles</a><div id="bHead"></div><div id="bComposer"></div><div id="bList"></div><div id="bAdmin"></div>';
+    v.innerHTML='<a class="back" href="#/">‹ Battles</a><div class="bgrid"><div class="bleft"><div id="bHead"></div><div id="bComposer"></div><div id="bAdmin"></div></div><div class="bright"><div id="bList"></div></div></div>';
     battleShell={id:c.id,mode:null};
   }
   $('#bHead').innerHTML=posterHtml(c,true);
@@ -798,10 +885,11 @@ function renderBattle(){
     ? '<h3 class="sect">'+(c.closed?'Final results':'Entries')+'</h3><div class="slips">'+list.map(e=>slipHtml(e,c)).join('')+'</div>'
     : '<div class="note"><b>No entries yet.</b> Be the first to make it dumb and correct.</div>';
   const mineC=c.author_id===P.id;
-  $('#bAdmin').innerHTML = mineC
-    ? '<div class="admin">'+(!c.closed?'<button class="btn ghost small" data-act="end" data-c="'+c.id+'">End battle now</button>':'')
-      +'<button class="btn danger small" data-act="del-concept" data-c="'+c.id+'">Delete battle</button></div>'
-    : '';
+  $('#bAdmin').innerHTML = '<div class="admin">'
+    +'<button class="btn ghost small" data-act="share-battle" data-c="'+c.id+'">Share battle</button>'
+    +(mineC?(!c.closed?'<button class="btn ghost small" data-act="end" data-c="'+c.id+'">End battle now</button>':'')
+      +'<button class="btn danger small" data-act="del-concept" data-c="'+c.id+'">Delete battle</button>':'')
+    +'</div>';
 }
 
 /* ---------- actions ---------- */
@@ -868,6 +956,16 @@ async function shareInvite(){
   }catch(e){ if(e&&e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(text+'\n'+url); toast('Invite copied.'); }
   catch(e){ prompt('Copy this invite:',text+'\n'+url); }
+}
+async function shareBattle(id){
+  const c=D.byId[id];
+  const url=inviteUrl()+'#/b/'+id;
+  const text=(c?'"'+c.title+'" is up on Dunce. ':'A battle is up on Dunce. ')+'Explain it the dumbest way that is still correct.';
+  try{
+    if(navigator.share){ await navigator.share({title:'Dunce',text:text,url:url}); return; }
+  }catch(e){ if(e&&e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text+'\n'+url); toast('Battle link copied.'); }
+  catch(e){ prompt('Copy this link:',text+'\n'+url); }
 }
 async function copyCode(){
   try{ await navigator.clipboard.writeText(showCode(P.active)); toast('Room code copied.'); }
@@ -1118,6 +1216,7 @@ document.addEventListener('click',ev=>{
   else if(a==='profile') openProfile();
   else if(a==='room') openRoomSheet(false);
   else if(a==='share') shareInvite();
+  else if(a==='share-battle') shareBattle(b.dataset.c);
   else if(a==='copy-code') copyCode();
   else if(a==='close-sheet') closeSheet();
   else if(a==='switch-room') switchRoom(b.dataset.v);
