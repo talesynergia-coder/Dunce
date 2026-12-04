@@ -735,7 +735,7 @@ function renderBattle(){
         +'<div class="row"><span class="count" id="exCount">0 / 800</span><button class="btn" id="exPost" type="submit" disabled>Post my explanation</button></div>'
         +'<p class="err" id="exErr"></p></form>';
       const ta=$('#exBody'), btn=$('#exPost'), cnt=$('#exCount');
-      ta.addEventListener('input',()=>{ cnt.textContent=ta.value.length+' / 800'; btn.disabled=ta.value.trim().length<15; });
+      ta.addEventListener('input',()=>{ cnt.textContent=ta.value.length+' / 800'; btn.disabled=ta.value.trim().length<1; });
       $('#composeForm').addEventListener('submit',ev=>{ ev.preventDefault(); postExplanation(c.id); });
     } else if(mode==='posted'){
       slot.innerHTML='<div class="note"><b>Your entry is in.</b> Names stay hidden until the battle closes. Vote for the one that got you.</div>';
@@ -758,7 +758,7 @@ function renderBattle(){
 async function postExplanation(cid){
   const ta=$('#exBody'), btn=$('#exPost'), err=$('#exErr');
   const body=ta.value.trim();
-  if(body.length<15){ err.textContent='Write at least 15 characters.'; return; }
+  if(body.length<1){ err.textContent='Write something first.'; return; }
   btn.disabled=true; err.textContent='';
   const {error}=await db.rpc('dunce_post_entry',{p_concept:cid,p_body:body,p_name:P.name,p_emoji:P.emoji});
   if(error){ err.textContent=friendlyError(error); btn.disabled=false; if(/closed/i.test(error.message||'')) refresh(); return; }
