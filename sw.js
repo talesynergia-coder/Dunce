@@ -11,8 +11,8 @@ self.addEventListener('push', event => {
   try { href = new URL(d.url || '', self.registration.scope).href; } catch (e) {}
   const opts = {
     body: d.body || '',
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
     data: { url: href }
   };
   if (d.tag) opts.tag = d.tag;
