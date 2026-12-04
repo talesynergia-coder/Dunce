@@ -1,0 +1,14 @@
+{
+  "name": "Dunce",
+  "short_name": "Dunce",
+  "description": "Post a hard NEET concept. Friends explain it in the dumbest correct way. Most votes wins the dunce cap.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05063F",
+  "theme_color": "#05063F",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

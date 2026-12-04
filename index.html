@@ -438,23 +438,28 @@ async function refresh(){
   refreshing=false;
   derive(); renderLive();
 }
-// In-app heads-up for friends' activity when system notifications are not on
+// Friends' activity: an in-app toast while Dunce is open. Real web push (sent by the
+// database through the dunce-push function) covers the app being in the background or closed.
 function detectNews(concepts,members){
   const first=!S.knownC;
-  if(first){ S.knownC=new Set(concepts.map(c=>c.id)); S.knownM=new Set(members.map(m=>m.user_id)); return; }
-  const quiet = document.visibilityState!=='visible' || pushState()==='on';
-  let msg='';
+  const nowM=new Set(members.map(m=>m.user_id));
+  if(first){ S.knownC=new Set(concepts.map(c=>c.id)); S.knownM=nowM; return; }
+  const news=[];
   for(const c of concepts){
     if(S.knownC.has(c.id)) continue;
     S.knownC.add(c.id);
-    if(c.author_id!==P.id && !msg) msg=c.author_emoji+' '+c.author_name+' posted: '+c.title;
+    if(c.author_id!==P.id) news.push({text:c.author_emoji+' '+c.author_name+' posted: '+c.title,tag:'post-'+c.id,href:'#/b/'+c.id});
   }
   for(const m of members){
-    if(S.knownM.has(m.user_id)) continue;
-    S.knownM.add(m.user_id);
-    if(!m.is_me && !msg) msg=m.emoji+' '+m.name+' joined the room';
+    if(S.knownM.has(m.user_id) || m.is_me) continue;
+    news.push({text:m.emoji+' '+m.name+' joined '+roomName(P.active),tag:'join-'+m.user_id,href:'#/'});
   }
-  if(msg && !quiet) toast(msg);
+  S.knownM=nowM;                      // also forgets people who left, so a rejoin is announced again
+  if(!news.length) return;
+  // visible: toast. Hidden or closed: the server's web push (sw.js) shows the system notification.
+  if(document.visibilityState==='visible'){
+    toast(news.length===1?news[0].text:news[0].text+' (+'+(news.length-1)+' more)');
+  }
 }
 
 /* ---------- derived data ---------- */
@@ -838,6 +843,15 @@ function openRoomSheet(justCreated){
    +'<p class="hint">Leaving removes the room from this device only. The room and its battles stay, and you can rejoin with the code.</p>'
    +'<div class="actions"><button class="btn" data-act="close-sheet">Done</button><button class="btn danger" data-act="leave-room">Leave room</button></div>');
 }
+// shown right after joining a room: the tap on the button is what lets the browser ask for permission
+function openNotifySheet(){
+  const st=pushState();
+  if(st!=='default' && st!=='needs-install') return;
+  openSheet('<h2>Know when friends show up</h2><p class="sub">'+esc(pushText(st))+'</p>'
+    +'<div class="actions">'+(st==='default'?'<button class="btn" id="nsOn" type="button">Turn on notifications</button>':'')
+    +'<button class="btn ghost" data-act="close-sheet" type="button">'+(st==='default'?'Not now':'Got it')+'</button></div>');
+  const b=$('#nsOn'); if(b) b.addEventListener('click',async()=>{ await enablePush(); closeSheet(); });
+}
 function openNewBattle(){
   const st={subject:'Chemistry',dur:2};
   const s=openSheet(
@@ -961,6 +975,7 @@ async function submitWelcome(){
     if(error) return fail(/not found/i.test(error.message)?'No room has that code. Check it with your friend and try again.':friendlyError(error));
     rememberRoom({code:data[0].code,name:data[0].name});
     start();
+    setTimeout(openNotifySheet,500);
   } else {
     const rn=W.roomName.trim();
     if(rn.length<2) return fail('Give the room a name (2 characters or more).');
@@ -1014,7 +1029,11 @@ function openHref(href){                // a notification was tapped while the a
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&db) refresh(); });
 window.addEventListener('hashchange',()=>{ if(db) route(); });
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.addEventListener('message',ev=>{ if(ev.data&&ev.data.type==='open') openHref(ev.data.href); });
+  navigator.serviceWorker.addEventListener('message',ev=>{
+    const d=ev.data||{};
+    if(d.type==='open') openHref(d.href);
+    else if(d.type==='push' && db) refresh();   // push arrived while the app is in front: show it as a toast
+  });
 }
 
 /* one click handler for everything */
